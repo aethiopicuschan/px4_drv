@@ -1487,7 +1487,12 @@ int Px4Device::Px4Receiver::SetFrequency()
 		if (ret)
 			break;
 
-		ret = tc90522_write_reg(&tc90522_, 0x75, 0x08);
+		/*
+		 * PX-Q3PE5 の T0 (プライマリの復調器) は、bit1 を立てないと PLL がロックしても TS を出力しない
+		 * ほかの機種の T0 では確かめていないため、PX-Q3PE5 に限って値を変える
+		 */
+		ret = tc90522_write_reg(&tc90522_, 0x75,
+					(!tc90522_.is_secondary && parent_.usb_dev_.descriptor.idProduct == 0x074a) ? 0x0a : 0x08);
 		if (ret)
 			break;
 
