@@ -12,6 +12,7 @@
 #include <linux/delay.h>
 #include <linux/slab.h>
 
+#include "px4_usb.h"
 #include "px4_device_params.h"
 #include "firmware.h"
 #include "ts_sync.h"
@@ -698,7 +699,13 @@ static int px4_chrdev_tune_t(struct ptx_chrdev *chrdev,
 	if (ret)
 		return ret;
 
-	ret = tc90522_write_reg(tc90522, 0x75, 0x08);
+	/*
+	 * PX-Q3PE5 の T0 (プライマリの復調器) は、bit1 を立てないと PLL がロックしても TS を出力しない
+	 * ほかの機種の T0 では確かめていないため、PX-Q3PE5 に限って値を変える
+	 */
+	ret = tc90522_write_reg(tc90522, 0x75,
+				(!tc90522->is_secondary &&
+				 le16_to_cpu(px4->it930x.bus.usb.dev->descriptor.idProduct) == USB_PID_PX_Q3PE5) ? 0x0a : 0x08);
 	if (ret)
 		return ret;
 
